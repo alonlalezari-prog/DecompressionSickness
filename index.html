@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Bends — Decompression Sickness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,200..700;1,9..144,200..700&family=Space+Grotesk:wght@300..700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#eaf7fc; --dim:#9cc3d3; --faint:rgba(160,215,235,.16);
+  --cyan:#6fe3ff; --amber:#ffc45e; --coral:#ff7a6b; --mint:#7dffc8; --violet:#b7a5ff;
+  --depth:0; /* 0..1 of 40 m */
+  --disp:'Fraunces',Georgia,serif; --body:'Space Grotesk',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:#02101c; color:var(--ink); font-family:var(--body); font-weight:300;
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--cyan);color:#03222f}
+
+/* ---------- AMBIENT OCEAN ---------- */
+.sea{position:fixed;left:0;right:0;top:0;height:340vh;z-index:0;
+  background:linear-gradient(180deg,#a6e4f2 0%,#5cc4dd 6%,#2a97ba 14%,#0e6d94 28%,#0a4f78 42%,#07395c 58%,#04223d 74%,#021224 88%,#010812 100%);
+  transform:translateY(calc(var(--depth) * -238vh));
+  transition:transform 1.8s cubic-bezier(.65,.02,.25,1);
+}
+.rays{position:fixed;left:-15%;right:-15%;top:-8%;height:75vh;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(72deg,rgba(200,245,255,.12) 0 3px,transparent 3px 110px);
+  mix-blend-mode:screen;filter:blur(7px);
+  opacity:calc(.85 - var(--depth)*1.15);
+  animation:sway 11s ease-in-out infinite alternate;
+}
+@keyframes sway{from{transform:translateX(-3%) skewX(-3deg)}to{transform:translateX(3%) skewX(3deg)}}
+#bubbles{position:fixed;inset:0;z-index:2;pointer-events:none}
+.grain{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");}
+.vig{position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(1,6,12,.55) 100%)}
+
+/* ---------- HUD ---------- */
+.hud{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:1.4rem;padding:1.1rem 1.6rem}
+.brand{font:500 .62rem var(--mono);letter-spacing:.34em;color:var(--dim)}
+.brand b{color:var(--cyan);font-weight:500}
+.prog{flex:1;height:2px;background:rgba(160,220,240,.14);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--mint));transition:width .9s cubic-bezier(.6,.05,.2,1)}
+.hud-b{position:fixed;bottom:0;left:0;right:0;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:1rem 1.6rem}
+.mono{font-family:var(--mono)}
+.count{font-size:.72rem;letter-spacing:.28em;color:var(--dim)}
+.keys{font-size:.62rem;letter-spacing:.22em;color:rgba(156,195,211,.55)}
+.arrows{display:flex;gap:.5rem}
+.arrows button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(160,220,240,.3);
+  background:rgba(6,30,45,.45);color:var(--ink);font:300 1.25rem/1 var(--body);cursor:pointer;
+  transition:transform .25s,border-color .25s,background .25s}
+.arrows button:hover{transform:scale(1.12);border-color:var(--cyan);background:rgba(111,227,255,.12)}
+.arrows button:active{transform:scale(.95)}
+
+/* depth gauge */
+.gauge{position:fixed;left:1.6rem;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;gap:.9rem}
+.rail{position:relative;width:2px;height:44vh;background:linear-gradient(180deg,rgba(160,220,240,.5),rgba(160,220,240,.12))}
+.tick{position:absolute;left:-4px;width:10px;height:1px;background:rgba(160,220,240,.4)}
+.tick span{position:absolute;left:14px;top:-.5em;font:400 .55rem var(--mono);color:rgba(156,195,211,.6);letter-spacing:.1em}
+.gmarker{position:absolute;left:50%;top:calc(var(--depth)*100%);width:11px;height:11px;border-radius:50%;
+  background:var(--cyan);transform:translate(-50%,-50%);
+  box-shadow:0 0 12px var(--cyan),0 0 30px rgba(111,227,255,.5);
+  transition:top 1.6s cubic-bezier(.65,.02,.25,1)}
+.gmarker::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid var(--cyan);animation:ping 2.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.8);opacity:0}}
+.read{font-size:.6rem;letter-spacing:.18em;color:var(--dim);writing-mode:vertical-rl;text-orientation:mixed}
+.read b{color:var(--cyan);font-weight:500}
+
+/* dots nav */
+.dots{position:fixed;right:1.6rem;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:.85rem}
+.dot{position:relative;width:8px;height:8px;border-radius:5px;border:none;background:rgba(160,220,240,.3);cursor:pointer;padding:0;transition:.35s}
+.dot:hover{background:var(--cyan)}
+.dot.on{height:26px;background:linear-gradient(180deg,var(--cyan),var(--mint))}
+.dot::after{content:attr(data-l);position:absolute;right:20px;top:50%;transform:translate(6px,-50%);
+  font:400 .58rem var(--mono);letter-spacing:.24em;color:var(--cyan);white-space:nowrap;opacity:0;transition:.3s;pointer-events:none}
+.dot:hover::after{opacity:1;transform:translate(0,-50%)}
+
+/* ---------- DECK ---------- */
+.deck{position:fixed;inset:0;z-index:10}
+.slide{position:absolute;inset:0;display:grid;align-items:center;padding:9vh 9vw 9vh 11vw;
+  opacity:0;visibility:hidden;transform:translateY(5vh);pointer-events:none;
+  transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1),visibility 0s .8s}
+.slide.active{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition-delay:0s}
+.slide:not(.active) *{animation-play-state:paused!important}
+
+/* reveals */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .8s ease var(--d,0s),transform .8s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+.rv-l{transform:translateX(-30px)}
+.rv-s{transform:scale(.92)}
+.slide.active .rv{opacity:1;transform:none}
+
+/* typography */
+.kick{font:500 .66rem var(--mono);letter-spacing:.42em;color:var(--ac,var(--cyan));text-transform:uppercase;margin-bottom:1.4rem;display:flex;align-items:center;gap:.9rem}
+.kick::before{content:"";width:34px;height:1px;background:var(--ac,var(--cyan))}
+h1{font:italic 300 clamp(3.4rem,9.5vw,8rem)/0.98 var(--disp);letter-spacing:-.02em}
+h1 em{font-style:italic;color:var(--cyan)}
+h2{font:300 clamp(2.1rem,4.8vw,3.9rem)/1.06 var(--disp);letter-spacing:-.01em;margin-bottom:1.6rem}
+h2 em{font-style:italic;color:var(--ac,var(--cyan))}
+.sub{font-size:clamp(.95rem,1.4vw,1.15rem);color:var(--dim);max-width:34ch;line-height:1.55}
+.chips{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.8rem}
+.chip{font:400 .62rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink);
+  border:1px solid color-mix(in oklab,var(--ac,var(--cyan)) 55%,transparent);
+  padding:.55em 1em;border-radius:999px;background:color-mix(in oklab,var(--ac,var(--cyan)) 7%,transparent);
+  transition:transform .3s,background .3s;cursor:default}
+.chip:hover{transform:translateY(-3px);background:color-mix(in oklab,var(--ac,var(--cyan)) 18%,transparent)}
+.formula{font:500 clamp(1.5rem,3.2vw,2.5rem) var(--mono);margin:.4rem 0 .2rem}
+.formula .a{color:var(--amber)} .formula .c{color:var(--cyan)} .formula .m{color:var(--mint)}
+.note{font:400 .66rem var(--mono);letter-spacing:.14em;color:rgba(156,195,211,.75);margin-top:1rem}
+.two{display:grid;grid-template-columns:1.05fr .95fr;gap:5vw;align-items:center;width:100%}
+.panel{position:relative;border:1px solid var(--faint);border-radius:14px;padding:2rem;
+  background:linear-gradient(180deg,rgba(9,42,60,.55),rgba(3,16,28,.55));backdrop-filter:blur(4px)}
+.panel::before,.panel::after{content:"";position:absolute;width:14px;height:14px;border:1px solid var(--ac,var(--cyan));opacity:.7}
+.panel::before{top:-1px;left:-1px;border-right:none;border-bottom:none;border-radius:14px 0 0 0}
+.panel::after{bottom:-1px;right:-1px;border-left:none;border-top:none;border-radius:0 0 14px 0}
+
+/* ============ S0 TITLE ============ */
+.s0 .two{grid-template-columns:1.15fr .85fr}
+.waves{position:absolute;top:6.5vh;left:0;right:0;height:46px;overflow:hidden;opacity:.7;pointer-events:none}
+.waves svg{width:200%;height:100%;animation:drift 9s linear infinite}
+@keyframes drift{to{transform:translateX(-50%)}}
+.meta{display:flex;gap:1.6rem;margin-top:2.2rem;font:400 .64rem var(--mono);letter-spacing:.2em;color:var(--dim)}
+.meta b{color:var(--amber);font-weight:500}
+.hint{margin-top:3rem;font:400 .66rem var(--mono);letter-spacing:.3em;color:var(--cyan);display:flex;align-items:center;gap:.8rem}
+.hint i{display:inline-block;font-style:normal;animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(8px)}}
+.ruler{position:relative;height:62vh;display:flex;justify-content:center}
+.sonar{position:absolute;top:50%;left:50%;width:340px;height:340px;transform:translate(-50%,-50%)}
+.sonar i{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(111,227,255,.4);animation:ring 5s ease-out infinite}
+.sonar i:nth-child(2){animation-delay:1.6s}.sonar i:nth-child(3){animation-delay:3.2s}
+@keyframes ring{0%{transform:scale(.15);opacity:.8}100%{transform:scale(1.15);opacity:0}}
+.dline{height:100%}
+.dmarker{animation:dive 10s ease-in-out infinite}
+@keyframes dive{0%{transform:translateY(0)}55%{transform:translateY(388px)}72%{transform:translateY(388px)}100%{transform:translateY(0)}}
+.tb{position:absolute;bottom:-20px;border-radius:50%;border:1px solid rgba(180,235,255,.6);background:rgba(180,235,255,.12);animation:rise linear infinite}
+@keyframes rise{to{transform:translateY(-66vh);opacity:0}}
+
+/* ============ S1 HENRY ============ */
+.cyl{position:relative;width:230px;height:320px;margin:0 auto;border:2px solid rgba(160,220,240,.4);border-radius:14px;
+  background:rgba(4,20,32,.4);overflow:hidden}
+.piston{position:absolute;top:12px;left:10px;right:10px;height:18px;border-radius:6px;
+  background:linear-gradient(180deg,#bfe9f6,#5f93a8);box-shadow:0 4px 14px rgba(0,0,0,.4);
+  animation:piston 6s ease-in-out infinite}
+.piston::after{content:"";position:absolute;left:50%;top:-26px;width:8px;height:26px;background:#5f93a8;transform:translateX(-50%)}
+@keyframes piston{0%,16%{transform:translateY(0)}46%,64%{transform:translateY(74px)}92%,100%{transform:translateY(0)}}
+.liq{position:absolute;bottom:0;left:0;right:0;height:52%;
+  background:linear-gradient(180deg,rgba(111,227,255,.12),rgba(111,227,255,.32));border-top:1px solid rgba(111,227,255,.5)}
+.gd{position:absolute;width:13px;height:13px;border-radius:50%;background:var(--amber);
+  box-shadow:0 0 10px rgba(255,196,94,.7);animation:gd 6s ease-in-out infinite}
+@keyframes gd{0%,16%{top:var(--t);transform:scale(1);opacity:.95}
+  46%,64%{top:calc(56% + var(--b));transform:scale(.5);opacity:.5;filter:hue-rotate(140deg)}
+  92%,100%{top:var(--t);transform:scale(1);opacity:.95}}
+.ata{position:absolute;right:-74px;top:8px;font:500 .8rem var(--mono);color:var(--amber);letter-spacing:.1em}
+.ata .lo{animation:sw 6s step-end infinite}
+.ata .hi{position:absolute;left:0;top:0;opacity:0;animation:sw2 6s step-end infinite}
+@keyframes sw{0%,16%{opacity:1}46%,92%{opacity:0}100%{opacity:1}}
+@keyframes sw2{0%,16%{opacity:0}46%,64%{opacity:1}92%{opacity:0}}
+.n2tag{position:absolute;left:-58px;bottom:18%;font:500 .78rem var(--mono);color:var(--amber);letter-spacing:.2em}
+
+/* ============ S2 TISSUES ============ */
+.bars{display:flex;flex-direction:column;gap:1.6rem;width:100%}
+.brow{display:grid;grid-template-columns:150px 1fr 90px;gap:1.2rem;align-items:center}
+.bname{font:400 .68rem var(--mono);letter-spacing:.2em;color:var(--dim)}
+.bname b{display:block;font:italic 400 1.25rem var(--disp);color:var(--ink);letter-spacing:0;margin-bottom:.15rem}
+.track{height:26px;border:1px solid var(--faint);border-radius:13px;background:rgba(3,15,25,.5);overflow:hidden;position:relative}
+.fill{height:100%;border-radius:13px;width:4%;
+  background:linear-gradient(90deg,color-mix(in oklab,var(--bc) 45%,#063049),var(--bc));
+  box-shadow:0 0 16px color-mix(in oklab,var(--bc) 60%,transparent);
+  animation:fill var(--dur) ease-in-out infinite}
+@keyframes fill{0%{width:4%}50%{width:var(--w)}100%{width:4%}}
+.bhalf{font:400 .66rem var(--mono);color:var(--bc);letter-spacing:.12em;text-align:right}
+
+/* ============ S3 ASCENT ============ */
+.gaugebox{display:flex;flex-direction:column;align-items:center;gap:.6rem}
+.dial{position:relative;width:210px;height:115px;overflow:hidden}
+.dial::before{content:"";position:absolute;inset:0;border-radius:210px 210px 0 0;border:2px solid rgba(160,220,240,.4);border-bottom:none}
+.needle{position:absolute;left:50%;bottom:0;width:3px;height:96px;background:linear-gradient(180deg,var(--coral),transparent);
+  transform-origin:50% 100%;animation:drop 5s ease-in-out infinite;border-radius:3px}
+@keyframes drop{0%,14%{transform:rotate(72deg)}52%,72%{transform:rotate(-62deg)}100%{transform:rotate(72deg)}}
+.dial b{position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);width:12px;height:12px;border-radius:50%;background:var(--coral)}
+.dlabel{font:500 .68rem var(--mono);letter-spacing:.24em;color:var(--coral)}
+.beaker{position:relative;width:170px;height:230px;margin:0 auto;border:2px solid rgba(160,220,240,.4);border-top:none;border-radius:0 0 18px 18px;background:rgba(4,20,32,.4);overflow:hidden}
+.beaker .liq{height:68%;background:linear-gradient(180deg,rgba(255,196,94,.1),rgba(255,196,94,.28));border-top:1px solid rgba(255,196,94,.5)}
+.bb{position:absolute;bottom:8px;border-radius:50%;border:1px solid rgba(255,220,160,.8);background:rgba(255,220,160,.2);animation:bub 2.3s ease-in infinite}
+@keyframes bub{0%{transform:translateY(0) scale(.4);opacity:0}18%{opacity:.95}100%{transform:translateY(-150px) scale(1.1);opacity:0}}
+.esc{position:absolute;top:-34px;left:50%;transform:translateX(-50%);font:italic 400 1.1rem var(--disp);color:var(--amber);white-space:nowrap}
+
+/* ============ S4 VESSEL ============ */
+.vessel{width:100%}
+.rbc{animation:flow 5.5s linear infinite}
+.rbc.slow{animation-duration:12s}
+@keyframes flow{from{transform:translateX(-70px)}to{transform:translateX(720px)}}
+.srbc{transform-box:fill-box;transform-origin:center;animation:wig 1.4s ease-in-out infinite alternate}
+@keyframes wig{from{transform:translateY(-2.5px) rotate(-5deg)}to{transform:translateY(2.5px) rotate(5deg)}}
+.nb{transform-box:fill-box;transform-origin:center;animation:npulse 2.6s ease-in-out infinite}
+@keyframes npulse{0%,100%{transform:scale(.9)}50%{transform:scale(1.12)}}
+.oring{transform-box:fill-box;transform-origin:center;animation:oping 2.2s ease-out infinite}
+@keyframes oping{0%{transform:scale(.45);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-top:1.4rem}
+.trio div{border:1px solid var(--faint);border-left:3px solid var(--ac);border-radius:8px;padding:.8rem .9rem;
+  font:400 .62rem var(--mono);letter-spacing:.14em;color:var(--dim);transition:transform .3s,color .3s}
+.trio div:hover{transform:translateY(-4px);color:var(--ink)}
+.trio b{display:block;font:italic 400 1.05rem var(--disp);color:var(--ink);letter-spacing:0;margin-bottom:.2rem}
+
+/* ============ S5 BODY MAP ============ */
+.map{position:relative;width:min(320px,70vw);margin:0 auto}
+.map svg{width:100%;display:block;filter:drop-shadow(0 0 24px rgba(111,227,255,.15))}
+.spot{position:absolute;width:16px;height:16px;transform:translate(-50%,-50%);background:none;border:none;cursor:pointer;padding:0}
+.spot i{position:absolute;inset:0;border-radius:50%;background:var(--sc,var(--cyan));box-shadow:0 0 12px var(--sc,var(--cyan))}
+.spot i::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid var(--sc,var(--cyan));animation:ping 2.2s ease-out infinite;animation-delay:var(--pd,0s)}
+.tip{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translate(-50%,8px);opacity:0;pointer-events:none;
+  background:rgba(3,18,30,.92);border:1px solid var(--sc,var(--cyan));border-radius:8px;padding:.55em .9em;white-space:nowrap;
+  font:400 .62rem var(--mono);letter-spacing:.12em;color:var(--ink);transition:.3s;z-index:5}
+.tip b{color:var(--sc,var(--cyan));font-weight:500}
+.spot:hover .tip,.spot:focus .tip{opacity:1;transform:translate(-50%,0)}
+.maphint{text-align:center;font:400 .62rem var(--mono);letter-spacing:.3em;color:rgba(156,195,211,.6);margin-top:1rem}
+
+/* ============ S6 TYPES ============ */
+.split{display:grid;grid-template-columns:1fr 1px 1fr;gap:3.2vw;width:100%;align-items:stretch}
+.vdiv{background:linear-gradient(180deg,transparent,rgba(160,220,240,.5),transparent);transform:scaleY(0);transition:transform 1.1s .35s cubic-bezier(.2,.7,.2,1)}
+.slide.active .vdiv{transform:scaleY(1)}
+.tcol{padding:1rem 0}
+.rn{font:italic 300 clamp(4rem,8vw,7rem)/1 var(--disp);color:var(--ac);text-shadow:0 0 40px color-mix(in oklab,var(--ac) 50%,transparent)}
+.tname{font:400 .7rem var(--mono);letter-spacing:.34em;color:var(--dim);margin:.6rem 0 1.4rem}
+.tlist{display:flex;flex-direction:column;gap:.7rem}
+.tlist span{font-size:.95rem;color:var(--ink);border-left:2px solid var(--ac);padding:.35rem 0 .35rem 1rem;transition:padding .3s,background .3s}
+.tlist span:hover{padding-left:1.6rem;background:color-mix(in oklab,var(--ac) 8%,transparent)}
+.tlist em{font-style:normal;font:400 .62rem var(--mono);color:var(--dim);letter-spacing:.1em;margin-left:.6rem}
+.tverdict{margin-top:1.6rem;font:italic 400 1.3rem var(--disp);color:var(--ac)}
+
+/* ============ S7 CHAMBER ============ */
+.chamber{position:relative;width:min(340px,72vw);margin:0 auto}
+.door{width:100%;display:block}
+.bolts{transform-box:fill-box;transform-origin:center;animation:spin 70s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.port{position:absolute;left:50%;top:50%;width:37%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+  overflow:hidden;border:6px solid #2c5a72;background:linear-gradient(180deg,#0a3a52,#062338);box-shadow:inset 0 0 30px rgba(111,227,255,.25)}
+.ob{position:absolute;bottom:-14px;border-radius:50%;background:rgba(125,255,200,.5);border:1px solid var(--mint);animation:bub 2.8s ease-in infinite}
+.cgaugerow{display:flex;align-items:flex-end;justify-content:center;gap:2rem;margin-top:1.6rem}
+.cneedle{animation:press 6s ease-in-out infinite}
+@keyframes press{0%,12%{transform:rotate(-80deg)}44%,68%{transform:rotate(54deg)}78%{transform:rotate(48deg)}100%{transform:rotate(-80deg)}}
+.atalabel{font:500 1.5rem var(--mono);color:var(--mint)}
+.atalabel small{display:block;font-size:.6rem;letter-spacing:.3em;color:var(--dim)}
+
+/* ============ S8 PROFILE ============ */
+.profile{width:100%}
+.ppath{stroke-dasharray:1;stroke-dashoffset:1}
+.slide.active .ppath{animation:draw 4.5s cubic-bezier(.5,0,.3,1) .3s both}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pdot{offset-path:path('M60 42 L150 300 L330 300 L450 86 L530 86 L590 42');animation:travel 7s ease-in-out infinite}
+@keyframes travel{0%{offset-distance:0%}80%{offset-distance:100%}100%{offset-distance:100%}}
+.stopring{transform-box:fill-box;transform-origin:center;animation:oping 2.4s ease-out infinite}
+
+/* ============ S9 SUMMARY ============ */
+.takes{width:100%;max-width:760px}
+.take{display:grid;grid-template-columns:70px 1fr auto;gap:1.4rem;align-items:baseline;border-top:1px solid var(--faint);
+  padding:1.15rem .4rem;transition:padding .35s,border-color .35s;cursor:default}
+.take:last-of-type{border-bottom:1px solid var(--faint)}
+.take:hover{padding-left:1.4rem;border-color:var(--cyan)}
+.take .n{font:500 .72rem var(--mono);color:var(--cyan);letter-spacing:.2em}
+.take .w{font:italic 300 clamp(1.4rem,2.6vw,2.1rem) var(--disp)}
+.take .law{font:400 .64rem var(--mono);letter-spacing:.2em;color:var(--dim)}
+.closer{margin-top:3rem;font:italic 300 clamp(1.6rem,3.4vw,2.8rem) var(--disp);color:var(--cyan)}
+.fin{margin-top:1.4rem;font:400 .64rem var(--mono);letter-spacing:.4em;color:var(--dim)}
+.refs{margin-top:2.6rem;font:400 .58rem var(--mono);letter-spacing:.14em;color:rgba(156,195,211,.5)}
+
+@media (max-width:920px){
+  .two,.s0 .two{grid-template-columns:1fr;gap:2.5rem}
+  .gauge,.keys,.ruler,.sonar{display:none}
+  .slide{padding:12vh 7vw 12vh 7vw}
+  .split{grid-template-columns:1fr;gap:2rem}
+  .vdiv{display:none}
+  .brow{grid-template-columns:110px 1fr 70px}
+  .dots{right:.8rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01s!important}
+}
+</style>
+</head>
+<body>
+
+<div class="sea"></div>
+<div class="rays"></div>
+<canvas id="bubbles"></canvas>
+<div class="grain"></div>
+<div class="vig"></div>
+
+<header class="hud">
+  <div class="brand"><b>N₂</b> · HYPERBARIC MEDICINE · DYSGBARISM</div>
+  <div class="prog"><i id="bar"></i></div>
+</header>
+
+<aside class="gauge" aria-hidden="true">
+  <div class="rail">
+    <div class="tick" style="top:0%"><span>0 m</span></div>
+    <div class="tick" style="top:25%"><span>10</span></div>
+    <div class="tick" style="top:50%"><span>20</span></div>
+    <div class="tick" style="top:75%"><span>30</span></div>
+    <div class="tick" style="top:100%"><span>40</span></div>
+    <div class="gmarker"></div>
+  </div>
+  <div class="read mono"><b id="dM">0</b> m &nbsp;·&nbsp; <b id="dA">1.0</b> ATA</div>
+</aside>
+
+<main class="deck" id="deck">
+
+  <!-- 0 · TITLE -->
+  <section class="slide s0 active" style="--ac:var(--cyan)">
+    <div class="waves"><svg viewBox="0 0 1200 46" preserveAspectRatio="none"><path d="M0 26 Q75 6 150 26 T300 26 T450 26 T600 26 T750 26 T900 26 T1050 26 T1200 26 V46 H0 Z" fill="rgba(200,240,250,.14)"/><path d="M0 32 Q75 14 150 32 T300 32 T450 32 T600 32 T750 32 T900 32 T1050 32 T1200 32 V46 H0 Z" fill="rgba(200,240,250,.1)"/></svg></div>
+    <div class="two">
+      <div>
+        <p class="kick rv" style="--d:.1s">Field notes · pressure pathology</p>
+        <h1 class="rv" style="--d:.25s">The <em>Bends</em></h1>
+        <p class="sub rv" style="--d:.45s">Decompression sickness — when a fast ascent turns blood into champagne.</p>
+        <div class="meta rv" style="--d:.6s">
+          <span>Haldane <b>1908</b></span><span>gas <b>N₂</b></span><span>≈ <b>1 000</b> cases / yr · US</span>
+        </div>
+        <p class="hint rv" style="--d:.8s">DIVE <i>→</i></p>
+      </div>
+      <div class="ruler rv-s rv" style="--d:.5s">
+        <div class="sonar"><i></i><i></i><i></i></div>
+        <svg class="dline" viewBox="0 0 120 520" width="120">
+          <line x1="60" y1="10" x2="60" y2="500" stroke="rgba(160,220,240,.35)" stroke-width="1.5" stroke-dasharray="3 7"/>
+          <g font-family="IBM Plex Mono" font-size="10" fill="rgba(156,195,211,.7)">
+            <line x1="50" y1="10" x2="70" y2="10" stroke="rgba(160,220,240,.5)"/><text x="78" y="14">0 m</text>
+            <line x1="50" y1="132" x2="70" y2="132" stroke="rgba(160,220,240,.5)"/><text x="78" y="136">10</text>
+            <line x1="50" y1="255" x2="70" y2="255" stroke="rgba(160,220,240,.5)"/><text x="78" y="259">20</text>
+            <line x1="50" y1="377" x2="70" y2="377" stroke="rgba(160,220,240,.5)"/><text x="78" y="381">30</text>
+            <line x1="50" y1="498" x2="70" y2="498" stroke="rgba(160,220,240,.5)"/><text x="78" y="502">40</text>
+          </g>
+          <g class="dmarker"><path d="M48 14 h24 l-12 16 z" fill="#6fe3ff"/><circle cx="60" cy="10" r="3" fill="#6fe3ff"/></g>
+        </svg>
+        <span class="tb" style="left:18%;width:9px;height:9px;animation-duration:7s"></span>
+        <span class="tb" style="left:55%;width:6px;height:6px;animation-duration:9s;animation-delay:2s"></span>
+        <span class="tb" style="left:80%;width:12px;height:12px;animation-duration:11s;animation-delay:1s"></span>
+        <span class="tb" style="left:35%;width:5px;height:5px;animation-duration:8s;animation-delay:4s"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1 · PHYSICS -->
+  <section class="slide" style="--ac:var(--amber)">
+    <div class="two">
+      <div>
+        <p class="kick rv" style="--d:.1s">01 · Physics</p>
+        <h2 class="rv" style="--d:.25s">Pressure <em>dissolves</em> gas.</h2>
+        <p class="formula rv" style="--d:.4s"><span class="c">C</span> = k · <span class="a">P<sub>N₂</sub></span></p>
+        <p class="sub rv" style="--d:.55s">Henry's law — at depth, inert nitrogen silently saturates every tissue.</p>
+        <div class="chips rv" style="--d:.7s">
+          <span class="chip">+10 m → +1 atm</span><span class="chip">N₂ : inert passenger</span><span class="chip">no sensor, no warning</span>
+        </div>
+      </div>
+      <div class="panel rv-s rv" style="--d:.4s">
+        <div class="cyl">
+          <div class="piston"></div>
+          <div class="liq"></div>
+          <span class="gd" style="left:16%;--t:22%;--b:8%;animation-delay:0s"></span>
+          <span class="gd" style="left:34%;--t:34%;--b:20%;animation-delay:.15s"></span>
+          <span class="gd" style="left:52%;--t:20%;--b:32%;animation-delay:.3s"></span>
+          <span class="gd" style="left:68%;--t:30%;--b:12%;animation-delay:.1s"></span>
+          <span class="gd" style="left:80%;--t:24%;--b:26%;animation-delay:.25s"></span>
+          <span class="gd" style="left:25%;--t:40%;--b:38%;animation-delay:.4s"></span>
+          <span class="gd" style="left:60%;--t:42%;--b:6%;animation-delay:.5s"></span>
+          <div class="ata mono"><span class="lo">1 ATA</span><span class="hi">4 ATA</span></div>
+          <div class="n2tag mono">N₂ ↓</div>
+        </div>
+        <p class="note" style="text-align:center">compression → gas forced into solution</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · ON-GASSING -->
+  <section class="slide" style="--ac:var(--cyan)">
+    <div class="two">
+      <div>
+        <p class="kick rv" style="--d:.1s">02 · Descent — on-gassing</p>
+        <h2 class="rv" style="--d:.25s">Tissues <em>drink</em> nitrogen.</h2>
+        <p class="sub rv" style="--d:.45s">Each compartment saturates at its own half-time. Blood sips; fat feasts.</p>
+        <div class="chips rv" style="--d:.6s">
+          <span class="chip">depth × time = load</span><span class="chip">Haldane compartments</span>
+        </div>
+      </div>
+      <div class="bars rv" style="--d:.4s">
+        <div class="brow" style="--bc:var(--cyan);--w:94%;--dur:3.2s">
+          <div class="bname"><b>Blood</b>t½ ≈ 5 min</div>
+          <div class="track"><div class="fill"></div></div>
+          <div class="bhalf">fast</div>
+        </div>
+        <div class="brow" style="--bc:var(--violet);--w:80%;--dur:6.5s">
+          <div class="bname"><b>Muscle</b>t½ ≈ 40 min</div>
+          <div class="track"><div class="fill"></div></div>
+          <div class="bhalf">medium</div>
+        </div>
+        <div class="brow" style="--bc:var(--amber);--w:62%;--dur:11s">
+          <div class="bname"><b>Fat</b>t½ ≈ 120 min +</div>
+          <div class="track"><div class="fill"></div></div>
+          <div class="bhalf">slow · reservoir</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · ASCENT -->
+  <section class="slide" style="--ac:var(--coral)">
+    <div class="two">
+      <div>
+        <p class="kick rv" style="--d:.1s">03 · Ascent — supersaturation</p>
+        <h2 class="rv" style="--d:.25s">Open the <em>bottle</em>.</h2>
+        <p class="formula rv" style="--d:.4s"><span class="c">P</span> ↓ &nbsp;⇒&nbsp; <span class="a">N₂</span> <span class="m">↑ out of solution</span></p>
+        <p class="sub rv" style="--d:.55s">Boyle + Henry: fall faster than nitrogen can exit, and it comes out fizzing.</p>
+        <div class="chips rv" style="--d:.7s">
+          <span class="chip">supersaturation</span><span class="chip">nucleation</span><span class="chip">stay ≤ 2 : 1 gradient</span>
+        </div>
+      </div>
+      <div class="panel rv-s rv" style="--d:.4s">
+        <div class="gaugebox">
+          <div class="dial"><div class="needle"></div><b></b></div>
+          <div class="dlabel mono">AMBIENT PRESSURE ↓</div>
+        </div>
+        <div style="height:1.6rem"></div>
+        <div class="beaker">
+          <div class="esc">pssst…</div>
+          <div class="liq"></div>
+          <span class="bb" style="left:20%;width:8px;height:8px"></span>
+          <span class="bb" style="left:45%;width:12px;height:12px;animation-delay:.5s"></span>
+          <span class="bb" style="left:65%;width:6px;height:6px;animation-delay:1s"></span>
+          <span class="bb" style="left:32%;width:10px;height:10px;animation-delay:1.4s"></span>
+          <span class="bb" style="left:75%;width:9px;height:9px;animation-delay:1.9s"></span>
+          <span class="bb" style="left:55%;width:7px;height:7px;animation-delay:.8s"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · PATHOPHYSIOLOGY -->
+  <section class="slide" style="--ac:var(--coral)">
+    <div class="two">
+      <div>
+        <p class="kick rv" style="--d:.1s">04 · Pathophysiology</p>
+        <h2 class="rv" style="--d:.25s">Bubbles <em>bite</em>.</h2>
+        <p class="sub rv" style="--d:.45s">Not just plugs — bubbles wound the endothelium and ignite the cascade.</p>
+        <div class="trio rv" style="--d:.65s">
+          <div><b>Obstruct</b>ischaemia · infarct</div>
+          <div><b>Inflame</b>complement ↑ · cytokines ↑</div>
+          <div><b>Coagulate</b>platelets · micro-thrombi</div>
+        </div>
+      </div>
+      <div class="panel rv-s rv" style="--d:.4s">
+        <svg class="vessel" viewBox="0 0 640 210">
+          <defs>
+            <linearGradient id="vg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3a1220"/><stop offset=".5" stop-color="#5a1a2a"/><stop offset="1" stop-color="#3a1220"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="60" width="640" height="90" rx="45" fill="url(#vg)" stroke="rgba(255,140,130,.35)"/>
+          <g class="rbc" style="animation-delay:0s"><ellipse cx="0" cy="92" rx="15" ry="10" fill="#e05560" stroke="#8f2733" stroke-width="2"/></g>
+          <g class="rbc" style="animation-delay:-1.4s"><ellipse cx="0" cy="118" rx="15" ry="10" fill="#e05560" stroke="#8f2733" stroke-width="2"/></g>
+          <g class="rbc" style="animation-delay:-2.8s"><ellipse cx="0" cy="105" rx="15" ry="10" fill="#e05560" stroke="#8f2733" stroke-width="2"/></g>
+          <g class="rbc" style="animation-delay:-4.2s"><ellipse cx="0" cy="88" rx="15" ry="10" fill="#e05560" stroke="#8f2733" stroke-width="2"/></g>
+          <!-- jammed cells -->
+          <ellipse class="srbc" cx="352" cy="95" rx="15" ry="10" fill="#e05560" stroke="#8f2733" stroke-width="2"/>
+          <ellipse class="srbc" cx="338" cy="118" rx="15" ry="10" fill="#e05560" stroke="#8f2733" stroke-width="2" style="animation-delay:.4s"/>
+          <ellipse class="srbc" cx="362" cy="128" rx="15" ry="10" fill="#e05560" stroke="#8f2733" stroke-width="2" style="animation-delay:.8s"/>
+          <!-- bubble cluster -->
+          <circle class="nb" cx="415" cy="105" r="26" fill="rgba(200,240,255,.85)" stroke="#bfe9f6" stroke-width="2"/>
+          <circle class="nb" cx="442" cy="88" r="14" fill="rgba(200,240,255,.7)" style="animation-delay:.5s"/>
+          <circle class="nb" cx="438" cy="128" r="11" fill="rgba(200,240,255,.7)" style="animation-delay:.9s"/>
+          <circle class="oring" cx="420" cy="105" r="44" fill="none" stroke="#ff7a6b" stroke-width="2"/>
+          <!-- sparse downstream -->
+          <g class="rbc slow" style="animation-delay:-3s"><ellipse cx="0" cy="108" rx="15" ry="10" fill="#c04a55" stroke="#8f2733" stroke-width="2" opacity=".7"/></g>
+          <text x="415" y="185" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#ff9a8d" letter-spacing="2">OCCLUSION</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · CLINICAL -->
+  <section class="slide" style="--ac:var(--mint)">
+    <div class="two">
+      <div>
+        <p class="kick rv" style="--d:.1s">05 · Clinical</p>
+        <h2 class="rv" style="--d:.25s">Where bubbles <em>land</em>.</h2>
+        <p class="sub rv" style="--d:.45s">Symptoms usually within 60 min of surfacing. Pain is common; silence is not safety.</p>
+        <div class="chips rv" style="--d:.6s">
+          <span class="chip">onset &lt; 1 h · 90 %</span><span class="chip">differential: AGE · barotrauma</span>
+        </div>
+      </div>
+      <div class="rv-s rv" style="--d:.4s">
+        <div class="map">
+          <svg viewBox="0 0 300 470">
+            <circle cx="150" cy="52" r="30" fill="rgba(125,255,200,.1)" stroke="rgba(160,235,215,.75)" stroke-width="3"/>
+            <g stroke="rgba(160,235,215,.75)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path d="M150 96 V252"/>
+              <path d="M150 122 L92 186 L72 248"/>
+              <path d="M150 122 L208 186 L228 248"/>
+              <path d="M150 252 L112 344 L98 432"/>
+              <path d="M150 252 L188 344 L202 432"/>
+            </g>
+          </svg>
+          <button class="spot" style="left:57%;top:11%;--sc:var(--violet);--pd:0s"><i></i><span class="tip"><b>INNER EAR</b> · vertigo — “the staggers”</span></button>
+          <button class="spot" style="left:50%;top:31%;--sc:var(--coral);--pd:.4s"><i></i><span class="tip"><b>LUNG</b> · “the chokes” — cough · dyspnoea</span></button>
+          <button class="spot" style="left:30%;top:40%;--sc:var(--cyan);--pd:.8s"><i></i><span class="tip"><b>JOINTS</b> · 90 % — deep, boring ache</span></button>
+          <button class="spot" style="left:70%;top:40%;--sc:var(--mint);--pd:1.2s"><i></i><span class="tip"><b>SKIN</b> · itch · marbled rash</span></button>
+          <button class="spot" style="left:50%;top:53%;--sc:var(--amber);--pd:1.6s"><i></i><span class="tip"><b>CORD</b> · paraesthesia → paralysis</span></button>
+        </div>
+        <p class="maphint">HOVER THE POINTS</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · TYPES -->
+  <section class="slide" style="--ac:var(--cyan)">
+    <div style="width:100%">
+      <p class="kick rv" style="--d:.1s">06 · Classification</p>
+      <h2 class="rv" style="--d:.25s">Two <em>faces</em>.</h2>
+      <div class="split">
+        <div class="tcol rv-l rv" style="--ac:var(--cyan);--d:.4s">
+          <div class="rn">I</div>
+          <div class="tname">TYPE I · “THE BENDS”</div>
+          <div class="tlist">
+            <span>joints <em>shoulder · elbow · knee</em></span>
+            <span>skin <em>pruritus · cutis marmorata</em></span>
+            <span>lymph <em>glandular oedema</em></span>
+          </div>
+          <div class="tverdict">painful — rarely fatal</div>
+        </div>
+        <div class="vdiv"></div>
+        <div class="tcol rv" style="--ac:var(--coral);--d:.55s">
+          <div class="rn" style="color:var(--coral)">II</div>
+          <div class="tname">TYPE II · SERIOUS</div>
+          <div class="tlist">
+            <span>neuro <em>cord · brain · vestibular</em></span>
+            <span>cardiopulmonary <em>“the chokes”</em></span>
+            <span>inner ear <em>“the staggers”</em></span>
+          </div>
+          <div class="tverdict" style="color:var(--coral)">treat as an emergency</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · TREATMENT -->
+  <section class="slide" style="--ac:var(--mint)">
+    <div class="two">
+      <div>
+        <p class="kick rv" style="--d:.1s">07 · Treatment</p>
+        <h2 class="rv" style="--d:.25s">Fight pressure <em>with pressure</em>.</h2>
+        <p class="sub rv" style="--d:.45s">Recompression shrinks bubbles; oxygen starves them of nitrogen and rescues ischaemic tissue.</p>
+        <div class="chips rv" style="--d:.6s">
+          <span class="chip">100 % O₂ — now</span><span class="chip">USN Table 6 · 2.8 ATA</span><span class="chip">shrink → redissolve</span><span class="chip">IV fluids</span>
+        </div>
+        <p class="note rv" style="--d:.75s">never delay recompression for imaging when DCS is suspected</p>
+      </div>
+      <div class="rv-s rv" style="--d:.4s">
+        <div class="chamber">
+          <svg class="door" viewBox="0 0 300 300">
+            <circle cx="150" cy="150" r="140" fill="#0a3145" stroke="#3d7a94" stroke-width="6"/>
+            <circle cx="150" cy="150" r="112" fill="none" stroke="rgba(125,255,200,.3)" stroke-width="2" stroke-dasharray="4 8"/>
+            <g class="bolts">
+              <circle cx="150" cy="26" r="9" fill="#2c5a72" stroke="#6fe3ff" stroke-width="2"/>
+              <circle cx="238" cy="62" r="9" fill="#2c5a72" stroke="#6fe3ff" stroke-width="2"/>
+              <circle cx="274" cy="150" r="9" fill="#2c5a72" stroke="#6fe3ff" stroke-width="2"/>
+              <circle cx="238" cy="238" r="9" fill="#2c5a72" stroke="#6fe3ff" stroke-width="2"/>
+              <circle cx="150" cy="274" r="9" fill="#2c5a72" stroke="#6fe3ff" stroke-width="2"/>
+              <circle cx="62" cy="238" r="9" fill="#2c5a72" stroke="#6fe3ff" stroke-width="2"/>
+              <circle cx="26" cy="150" r="9" fill="#2c5a72" stroke="#6fe3ff" stroke-width="2"/>
+              <circle cx="62" cy="62" r="9" fill="#2c5a72" stroke="#6fe3ff" stroke-width="2"/>
+            </g>
+            <path d="M150 96 V204 M96 150 H204" stroke="#3d7a94" stroke-width="10" stroke-linecap="round"/>
+          </svg>
+          <div class="port">
+            <span class="ob" style="left:24%;width:9px;height:9px"></span>
+            <span class="ob" style="left:52%;width:13px;height:13px;animation-delay:.7s"></span>
+            <span class="ob" style="left:70%;width:7px;height:7px;animation-delay:1.3s"></span>
+            <span class="ob" style="left:38%;width:10px;height:10px;animation-delay:1.9s"></span>
+          </div>
+        </div>
+        <div class="cgaugerow">
+          <div class="dial" style="width:150px;height:82px"><div class="needle cneedle" style="height:68px;background:linear-gradient(180deg,var(--mint),transparent)"></div><b style="background:var(--mint)"></b></div>
+          <div class="atalabel mono">2.8<small>ATA · TARGET</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · PREVENTION -->
+  <section class="slide" style="--ac:var(--cyan)">
+    <div class="two">
+      <div>
+        <p class="kick rv" style="--d:.1s">08 · Prevention</p>
+        <h2 class="rv" style="--d:.25s">Ascend like a <em>whisper</em>.</h2>
+        <p class="sub rv" style="--d:.45s">The profile is the prescription: slow, stepped, and generous with the stop.</p>
+        <div class="chips rv" style="--d:.6s">
+          <span class="chip">≤ 9 m / min</span><span class="chip">3 min @ 5 m</span><span class="chip">no-fly 12–24 h</span><span class="chip">hydrate · stay warm</span>
+        </div>
+      </div>
+      <div class="panel rv-s rv" style="--d:.4s">
+        <svg class="profile" viewBox="0 0 640 340">
+          <g font-family="IBM Plex Mono" font-size="10" fill="rgba(156,195,211,.6)">
+            <line x1="60" y1="42" x2="610" y2="42" stroke="rgba(160,220,240,.35)" stroke-dasharray="3 6"/><text x="18" y="46">0 m</text>
+            <line x1="60" y1="86" x2="610" y2="86" stroke="rgba(160,220,240,.14)" stroke-dasharray="3 6"/><text x="12" y="90">5 m</text>
+            <line x1="60" y1="128" x2="610" y2="128" stroke="rgba(160,220,240,.14)" stroke-dasharray="3 6"/><text x="12" y="132">10</text>
+            <line x1="60" y1="214" x2="610" y2="214" stroke="rgba(160,220,240,.14)" stroke-dasharray="3 6"/><text x="12" y="218">20</text>
+            <line x1="60" y1="300" x2="610" y2="300" stroke="rgba(160,220,240,.14)" stroke-dasharray="3 6"/><text x="12" y="304">30</text>
+          </g>
+          <path class="ppath" pathLength="1" d="M60 42 L150 300 L330 300 L450 86 L530 86 L590 42"
+                fill="none" stroke="#6fe3ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
+                style="filter:drop-shadow(0 0 8px rgba(111,227,255,.6))"/>
+          <circle class="stopring" cx="490" cy="86" r="20" fill="none" stroke="#7dffc8" stroke-width="2"/>
+          <text x="490" y="64" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#7dffc8" letter-spacing="1.5">3 min @ 5 m</text>
+          <text x="392" y="212" font-family="IBM Plex Mono" font-size="11" fill="#ffc45e" letter-spacing="1.5" transform="rotate(-61 392 212)">≤ 9 m/min</text>
+          <text x="240" y="322" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="rgba(156,195,211,.7)" letter-spacing="2">BOTTOM TIME</text>
+          <circle class="pdot" r="7" fill="#eaf7fc" style="filter:drop-shadow(0 0 10px #6fe3ff)"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · SUMMARY -->
+  <section class="slide" style="--ac:var(--cyan)">
+    <div style="width:100%;display:flex;flex-direction:column;align-items:flex-start">
+      <p class="kick rv" style="--d:.1s">09 · Surface</p>
+      <h2 class="rv" style="--d:.25s">Respect the <em>gradient</em>.</h2>
+      <div class="takes">
+        <div class="take rv" style="--d:.4s"><span class="n">01</span><span class="w">Dissolve</span><span class="law">HENRY — depth loads N₂</span></div>
+        <div class="take rv" style="--d:.5s"><span class="n">02</span><span class="w">Dose</span><span class="law">depth × time × tissue t½</span></div>
+        <div class="take rv" style="--d:.6s"><span class="n">03</span><span class="w">Ascend slow</span><span class="law">BOYLE — bubbles nucleate</span></div>
+        <div class="take rv" style="--d:.7s"><span class="n">04</span><span class="w">Recompress</span><span class="law">O₂ · 2.8 ATA · Table 6</span></div>
+      </div>
+      <p class="closer rv" style="--d:.85s">“The ocean forgives slowly.”</p>
+      <p class="fin rv" style="--d:.95s">— FIN —</p>
+      <p class="refs rv" style="--d:1.05s">Haldane, J.B.S. (1908) · US Navy Diving Manual Rev. 7 · Divers Alert Network guidelines</p>
+    </div>
+  </section>
+
+</main>
+
+<nav class="dots" id="dots" aria-label="Slides"></nav>
+
+<footer class="hud-b">
+  <div class="count mono" id="count">01 — 10</div>
+  <div class="keys mono">← → · SCROLL · SWIPE</div>
+  <div class="arrows">
+    <button id="prev" aria-label="Previous">‹</button>
+    <button id="next" aria-label="Next">›</button>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const N=slides.length;
+  const depths=[0,12,30,18,14,8,8,18,10,0];
+  const labels=['Surface','Physics','On-gas','Off-gas','Bubbles','Clinical','Types','Treatment','Prevention','Surface'];
+  const dotsBox=document.getElementById('dots');
+  labels.forEach((l,i)=>{
+    const b=document.createElement('button');
+    b.className='dot'+(i===0?' on':''); b.dataset.l=l; b.setAttribute('aria-label',l);
+    b.addEventListener('click',()=>go(i)); dotsBox.appendChild(b);
+  });
+  const dots=[...dotsBox.children];
+  const bar=document.getElementById('bar'), count=document.getElementById('count');
+  const dM=document.getElementById('dM'), dA=document.getElementById('dA');
+  const root=document.documentElement;
+  let cur=0, shown=0, target=0;
+
+  function go(n){
+    n=Math.max(0,Math.min(N-1,n));
+    if(n===cur&&slides[n].classList.contains('active'))return;
+    cur=n;
+    slides.forEach((s,i)=>s.classList.toggle('active',i===n));
+    dots.forEach((d,i)=>d.classList.toggle('on',i===n));
+    bar.style.width=(n/(N-1)*100)+'%';
+    count.textContent=String(n+1).padStart(2,'0')+' — '+String(N).padStart(2,'0');
+    target=depths[n];
+    root.style.setProperty('--depth',(depths[n]/40).toFixed(3));
+  }
+  // depth readout lerp
+  (function tick(){
+    shown+=(target-shown)*0.045;
+    if(Math.abs(target-shown)<0.05)shown=target;
+    dM.textContent=Math.round(shown);
+    dA.textContent=(1+shown/10).toFixed(1);
+    requestAnimationFrame(tick);
+  })();
+
+  // controls
+  document.getElementById('next').addEventListener('click',()=>go(cur+1));
+  document.getElementById('prev').addEventListener('click',()=>go(cur-1));
+  addEventListener('keydown',e=>{
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1);}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home')go(0); else if(e.key==='End')go(N-1);
+  });
+  let lastW=0;
+  addEventListener('wheel',e=>{
+    const t=performance.now();
+    if(t-lastW<950||Math.abs(e.deltaY)<12)return; lastW=t;
+    go(cur+(e.deltaY>0?1:-1));
+  },{passive:true});
+  let tx=0;
+  addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+  addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-tx;
+    if(Math.abs(dx)>55)go(cur+(dx<0?1:-1));
+  },{passive:true});
+
+  // ambient bubbles
+  const cv=document.getElementById('bubbles'),cx=cv.getContext('2d');
+  let W,H,bs=[];
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;
+    bs=Array.from({length:Math.min(85,Math.floor(W/15))},()=>({
+      x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*4.5,
+      s:.25+Math.random()*.8,p:Math.random()*Math.PI*2,f:.4+Math.random()*1.2}));}
+  size(); addEventListener('resize',size);
+  function draw(t){
+    cx.clearRect(0,0,W,H);
+    for(const b of bs){
+      b.y-=b.s; b.p+=0.012*b.f;
+      if(b.y<-12){b.y=H+12;b.x=Math.random()*W;}
+      const x=b.x+Math.sin(b.p)*14, a=.06+b.r*.045;
+      cx.beginPath();cx.arc(x,b.y,b.r,0,7);
+      cx.fillStyle=`rgba(190,235,255,${a})`;cx.fill();
+      cx.beginPath();cx.arc(x-b.r*.35,b.y-b.r*.35,b.r*.3,0,7);
+      cx.fillStyle=`rgba(255,255,255,${a*.9})`;cx.fill();
+    }
+    if(!reduce)requestAnimationFrame(draw);
+  }
+  draw(0);
+})();
+</script>
+</body>
+</html>
